@@ -1,0 +1,976 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Project 3 | Interactive Show</title>
+        <style>
+            *
+            {
+                box-sizing: border-box;
+            }
+            body
+            {
+                margin:0;
+                height:100dvh;
+                display:flex;
+                flex-direction:column;
+                background:#17171a;
+                color:#eee;
+                font:14px system-ui,sans-serif;
+            }
+            header
+            {
+                background:#000;
+                padding:16px 24px;
+                display:flex;
+                flex-wrap:wrap;
+                align-items:center;
+                gap:20px;
+                border-bottom:1px solid #333;
+                max-height:65vh;
+                overflow:auto;
+            }
+            h1
+            {
+                font-size:21px;
+                margin:0 0 5px;
+            }
+            .info
+            {
+                max-width:340px;
+                color:#bbb;
+                font-size:12px;
+            }
+            .controls
+            {
+                display:flex;
+                flex-wrap:wrap;
+                gap:12px;
+                align-items:center;
+            }
+            label
+            {
+                display:flex;
+                flex-direction:column;
+                gap:5px;
+                font-size:12px;
+            }
+            select,button
+            {
+                background:#222;
+                color:#eee;
+                border:1px solid #555;
+                padding:7px;
+                border-radius:4px;
+            }
+            input[type=color]
+            {
+                width:48px;
+            }
+            input[type=range]
+            {
+                width:90px;
+            }
+            #canvas
+            {
+                width:100%;
+                height:100%;
+                display:block;
+                touch-action:none;
+            }
+            main
+            {
+                flex:1;
+                min-height:0;
+                position:relative;
+            }
+            #status
+            {
+                position:absolute;
+                bottom:12px;
+                left:16px;
+                color:#aaa;
+                font-size:12px;
+                pointer-events:none;
+            }
+            .credits
+            {
+                font-size:11px;
+                color:#999;
+            }
+            a
+            {
+                color:#9cf;
+            }
+            #error
+            {
+                position:absolute;
+                inset:20% 10% auto;
+                padding:16px;
+                background:#5a1d1d;
+                white-space:pre-wrap;
+            }
+            .popup
+            {
+                position:absolute;
+                z-index:2;
+                top:12px;
+                right:12px;
+                width:min(360px,calc(100% - 24px));
+                max-height:calc(100% - 24px);
+                overflow:auto;
+                background:#111;
+                border:1px solid #555;
+                border-radius:8px;
+                padding:16px;
+                box-shadow:0 8px 30px #0008;
+            }
+            .popup[hidden]
+            {
+                display:none
+            }
+            .panelhead
+            {
+                display:flex;
+                justify-content:space-between;
+                align-items:center
+            }
+            h2
+            {
+                font-size:18px;
+                margin:0
+            }
+            .popup label
+            {
+                display:grid;
+                grid-template-columns:1fr 120px 42px;
+                align-items:center;
+                margin:8px 0
+            }
+            .popup label[hidden]
+            {
+                display:none
+            }
+            .popup label.check
+            {
+                display:flex;
+                flex-direction:row
+            }
+            .popup select
+            {
+                grid-column:2/4;
+                width:100%
+            }
+            .popup input[type=range]
+            {
+                width:100%
+            }
+            fieldset
+            {
+                border:1px solid #444;
+                margin:12px 0;
+                padding:8px
+            }
+            output
+            {
+                text-align:right;
+                color:#bbb
+            }
+            #error
+            {
+                z-index:4
+            }
+            /* Four-part header and floating settings panels */
+            body
+            {
+                background:#000;
+                color:#eee;
+            }
+            header
+            {
+                display:grid;
+                grid-template-columns:24% 27% 27% 22%;
+                gap:0;
+                padding:22px 0;
+                min-height:174px;
+                max-height:none;
+                overflow:visible;
+                align-items:stretch;
+                border-bottom:1px solid #444;
+            }
+            header>section
+            {
+                min-width:0;
+                padding:10px 20px;
+                display:flex;
+                flex-direction:column;
+                justify-content:center;
+            }
+            header>section+section
+            {
+                border-left:1px solid #444;
+            }
+            h1
+            {
+                font-size:clamp(16px,1.45vw,23px);
+                line-height:1.2;
+                letter-spacing:-.45px;
+                margin:0 0 5px;
+            }
+            .author
+            {
+                font-size:14px;
+                margin-bottom:5px;
+            }
+            .credits
+            {
+                font-size:11px;
+                line-height:1.45;
+                color:#aaa;
+            }
+            .credits a
+            {
+                color:#ddd;
+                text-decoration:underline;
+                text-underline-offset:2px;
+            }
+            header .controls
+            {
+                flex-direction:row;
+                flex-wrap:wrap;
+                align-content:center;
+                align-items:center;
+                justify-content:center;
+                gap:9px;
+            }
+            .scene-controls label
+            {
+                min-width:0;
+                flex:1 1 105px;
+                max-width:170px;
+            }
+            .scene-controls select
+            {
+                width:100%;
+            }
+            .scene-controls button
+            {
+                align-self:center;
+            }
+            .model-controls button
+            {
+                flex:0 1 auto;
+            }
+            .instructions
+            {
+                font-size:12px;
+                line-height:1.7;
+                color:#aaa;
+                align-items:center;
+                text-align:center;
+            }
+            .instructions h2
+            {
+                font-size:14px;
+                color:#eee;
+                margin-bottom:6px;
+                font-weight:500;
+            }
+            button,select,input[type=number]
+            {
+                background:#101010;
+                color:#eee;
+                border:1px solid #3b3b3b;
+                border-radius:3px;
+                padding:8px 10px;
+                font:inherit;
+            }
+            button
+            {
+                cursor:pointer;
+            }
+            button:hover,select:hover
+            {
+                border-color:#888;
+                background:#1b1b1b;
+            }
+            button:focus-visible,select:focus-visible,input:focus-visible
+            {
+                outline:1px solid #bbb;
+                outline-offset:2px;
+            }
+            button:disabled,select:disabled
+            {
+                opacity:.4;
+                cursor:default;
+            }
+            .popup
+            {
+                top:clamp(12px,5vh,48px);
+                right:clamp(12px,2vw,30px);
+                width:min(350px,calc(100% - 24px));
+                max-height:calc(100% - clamp(24px,7vh,70px));
+                background:rgba(7,7,7,.96);
+                border:1px solid #303030;
+                border-radius:0;
+                padding:18px;
+                box-shadow:0 8px 30px #0005;
+                scrollbar-color:#555 #111;
+            }
+            .panelhead
+            {
+                margin-bottom:18px;
+                padding-bottom:12px;
+                border-bottom:1px solid #292929;
+            }
+            .panelhead h2
+            {
+                font-size:16px;
+                font-weight:500;
+            }
+            .panelhead button
+            {
+                background:transparent;
+                border:0;
+                padding:0 5px;
+                font-size:23px;
+                line-height:1;
+            }
+            .popup label
+            {
+                grid-template-columns:minmax(0,1fr) minmax(65px,100px) 58px;
+                gap:8px;
+                margin:13px 0;
+                font-size:12px;
+            }
+            .popup label.check
+            {
+                gap:9px;
+                align-items:center;
+            }
+            .popup input[type=number]
+            {
+                width:100%;
+                min-width:0;
+                padding:5px 3px;
+                text-align:center;
+                font-size:12px;
+            }
+            .popup input[type=range],.popup input[type=checkbox]
+            {
+                accent-color:#aaa;
+            }
+            .popup input[type=color]
+            {
+                background:#111;
+                border:1px solid #444;
+                padding:2px;
+            }
+            .popup fieldset
+            {
+                border:1px solid #303030;
+                padding:10px;
+                margin:14px 0;
+            }
+            .popup legend
+            {
+                color:#bbb;
+                font-size:12px;
+            }
+            #scene-audio-status
+            {
+                font-size:11px;
+                color:#999;
+                margin:0 0 12px;
+            }
+            @media(max-width:1000px)
+            {
+                header
+                {
+                    grid-template-columns:1fr 1fr;
+                    min-height:0;
+                    padding:8px 0;
+                }
+                header>section
+                {
+                    padding:10px 14px;
+                }
+                header>section:nth-child(3)
+                {
+                    border-left:0;
+                }
+                header>section:nth-child(n+3)
+                {
+                    border-top:1px solid #333;
+                }
+                .instructions
+                {
+                    line-height:1.35;
+                }
+            }
+            @media(max-width:560px)
+            {
+                header
+                {
+                    max-height:48dvh;
+                    overflow:auto;
+                    grid-template-columns:1fr;
+                }
+                header>section+section
+                {
+                    border-left:0;
+                    border-top:1px solid #333;
+                }
+                header .controls
+                {
+                    justify-content:flex-start;
+                }
+                .instructions
+                {
+                    align-items:flex-start;
+                    text-align:left;
+                }
+            }
+            /* Compact header: preserve the four-column layout. */
+            header
+            {
+                padding:7px 0;
+                min-height:120px;
+                flex-shrink:0;
+            }
+            header>section
+            {
+                padding:4px 16px;
+            }
+            header h1
+            {
+                font-size:clamp(15px,1.3vw,21px);
+                margin-bottom:3px;
+            }
+            header .author
+            {
+                font-size:13px;
+                margin-bottom:3px;
+            }
+            header .credits
+            {
+                font-size:10px;
+                line-height:1.25;
+            }
+            header .controls
+            {
+                gap:6px;
+            }
+            header button,header select
+            {
+                padding:5px 8px;
+                font-size:12px;
+            }
+            header label
+            {
+                gap:3px;
+            }
+            header .instructions
+            {
+                font-size:11px;
+                line-height:1.35;
+            }
+            header .instructions h2
+            {
+                margin-bottom:3px;
+            }
+            @media(max-width:1000px)
+            {
+                header
+                {
+                    min-height:0;
+                    padding:4px 0;
+                }
+                header>section
+                {
+                    padding:6px 12px;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <header>
+            <section class="project">
+                <h1>Project 3 | Interactive Show</h1>
+                <div class="author">Jackson Krebs</div>
+                <div class="credits"><a href="https://www.cs.cmu.edu/~kmcrane/Projects/ModelRepository/" target="_blank" rel="noopener">Spot</a> — Keenan Crane (public domain)<br><a href="https://graphics.cs.utah.edu/courses/cs4600/fall2026/?prj=4" target="_blank" rel="noopener">Teapot &amp; bricks</a> — University of Utah / Cem Yuksel<br><a href="https://www.printables.com/model/1831518-floral-shoppe-vaporwave-aesthetic-helios-bust/files" target="_blank" rel="noopener">Helios bust</a> — Floral Shoppe model<br>Sphere — procedural JavaScript<br>Texture credits — source to be confirmed</div>
+            </section>
+            <section class="scene-controls controls">
+                <label>
+                    Scene
+                    <select id="scene-select">
+                        <option value="studio">Material Studio</option>
+                        <option value="vapor">Duality</option>
+                    </select>
+                </label>
+                <button data-panel="scene-panel">Scene settings</button>
+                <label>
+                    Model
+                    <select id="model-select">
+                        <option value="spot">Spot the cow</option>
+                        <option value="teapot" selected>Utah teapot</option>
+                        <option value="helios">Helios bust</option>
+                        <option value="sphere">Sphere</option>
+                    </select>
+                </label>
+            </section>
+            <section class="model-controls controls">
+                <button data-panel="lighting-panel">Lighting</button>
+                <button data-panel="material-panel">Material</button>
+                <button data-panel="texture-panel">Texture</button>
+                <button data-panel="effects-panel">Effects</button>
+                <button data-panel="model-panel">Rotation</button>
+                <button id="reset-view">Reset view</button>
+            </section>
+            <section class="instructions">
+                <h2>Instructions</h2>
+                <div>Drag to orbit<br>Shift / right-drag to pan<br>Scroll to zoom<br>R to reset view · Esc to close menus</div>
+            </section>
+        </header>
+        <main>
+            <section class="popup" id="scene-panel" hidden>
+                <div class="panelhead">
+                    <h2>Scene Settings</h2>
+                    <button data-close aria-label="Close settings" title="Close settings">×</button>
+                </div>
+                <label class="check">
+                    <input id="scene-play" type="checkbox" checked>
+                    Play choreography
+                </label>
+                <label>
+                    State
+                    <select id="scene-state">
+                        <option value="auto">Automatic</option>
+                        <option value="dream">Dream</option>
+                        <option value="corrupt">Corrupt</option>
+                    </select>
+                </label>
+                <label>
+                    Audio
+                    <select id="scene-audio">
+                        <option value="off">Off</option>
+                        <option value="music">Built-in music</option>
+                        <option value="mic">Microphone</option>
+                        <option value="desktop">Desktop Audio</option>
+                    </select>
+                </label>
+                <div id="scene-audio-status" role="status">Audio off</div>
+                <label class="check">
+                    <input id="scene-aurora" type="checkbox" checked>
+                    Aurora
+                </label>
+                <label>
+                    Pulse strength
+                    <input id="scene-pulse" type="range" min="0" max="2" step=".05" value="1">
+                </label>
+                <label>
+                    Cloud density
+                    <input id="scene-fog" type="range" min="0" max="3" step=".05" value="1.5">
+                </label>
+                <label>
+                    Cloud illumination
+                    <input id="scene-fog-light" type="range" min="0" max="2" step=".05" value="1.2">
+                </label>
+                <label class="check">
+                    <input id="scene-pastel" type="checkbox" checked>
+                    Pastel lighting
+                </label>
+                <label>
+                    Rotation speed
+                    <input id="scene-speed" type="range" min="0" max="25" value="8">
+                </label>
+                <label>
+                    Bloom
+                    <input id="scene-bloom" type="range" min="0" max="2" step=".05" value=".65">
+                </label>
+            </section>
+            <section class="popup" id="model-panel" hidden>
+                <div class="panelhead">
+                    <h2>Model Rotation</h2>
+                    <button data-close aria-label="Close settings" title="Close settings">×</button>
+                </div>
+                <label class="check">
+                    <input type="checkbox" id="spin-enabled">
+                    Automatic rotation
+                </label>
+                <label>
+                    Axis
+                    <select id="spin-axis">
+                        <option value="y">Y-axis</option>
+                        <option value="x">X-axis</option>
+                        <option value="z">Z-axis</option>
+                    </select>
+                </label>
+                <label>
+                    Speed (°/s)
+                    <input id="spin-speed" type="range" min="1" max="90" step="1" value="10">
+                </label>
+                <button id="spin-reset">Reset model rotation</button>
+            </section>
+            <section class="popup" id="lighting-panel" hidden>
+                <div class="panelhead">
+                    <h2>Lighting</h2>
+                    <button data-close aria-label="Close settings" title="Close settings">×</button>
+                </div>
+                <fieldset>
+                    <legend>Ambient</legend>
+                    <label class="check">
+                        <input type="checkbox" id="ambient-enabled" checked>
+                        Enabled
+                    </label>
+                    <label>
+                        Color
+                        <input type="color" id="ambient-color" value="#ffffff">
+                    </label>
+                    <label>
+                        Intensity
+                        <input id="ambient" type="range" min="0" max="1" step="0.01" value="0.22">
+                    </label>
+                </fieldset>
+                <fieldset>
+                    <legend>Directional</legend>
+                    <label class="check">
+                        <input type="checkbox" id="directional-enabled" checked>
+                        Enabled
+                    </label>
+                    <label>
+                        Color
+                        <input type="color" id="directional-color" value="#ffffff">
+                    </label>
+                    <label>
+                        Intensity
+                        <input id="directional" type="range" min="0" max="2" step="0.01" value="0.75">
+                    </label>
+                    <label>
+                        Azimuth
+                        <input id="azimuth" type="range" min="0" max="360" step="1" value="315">
+                    </label>
+                    <label>
+                        Elevation
+                        <input id="elevation" type="range" min="-90" max="90" step="1" value="55">
+                    </label>
+                </fieldset>
+                <fieldset>
+                    <legend>Point light 1</legend>
+                    <label class="check">
+                        <input type="checkbox" id="point-enabled" checked>
+                        Enabled
+                    </label>
+                    <label>
+                        Color
+                        <input type="color" id="point-color" value="#ffffff">
+                    </label>
+                    <label>
+                        Intensity
+                        <input id="point" type="range" min="0" max="4" step="0.01" value="1.5">
+                    </label>
+                    <label>
+                        X position
+                        <input id="point-x" type="range" min="-5" max="5" step="0.1" value="2">
+                    </label>
+                    <label>
+                        Y position
+                        <input id="point-y" type="range" min="-5" max="5" step="0.1" value="1.5">
+                    </label>
+                    <label>
+                        Z position
+                        <input id="point-z" type="range" min="-5" max="5" step="0.1" value="2">
+                    </label>
+                </fieldset>
+                <fieldset>
+                    <legend>Point light 2</legend>
+                    <label class="check">
+                        <input type="checkbox" id="point2-enabled" >
+                        Enabled
+                    </label>
+                    <label>
+                        Color
+                        <input type="color" id="point2-color" value="#ffffff">
+                    </label>
+                    <label>
+                        Intensity
+                        <input id="point2" type="range" min="0" max="4" step="0.01" value="1.5">
+                    </label>
+                    <label>
+                        X position
+                        <input id="point2-x" type="range" min="-5" max="5" step="0.1" value="-2">
+                    </label>
+                    <label>
+                        Y position
+                        <input id="point2-y" type="range" min="-5" max="5" step="0.1" value="1.5">
+                    </label>
+                    <label>
+                        Z position
+                        <input id="point2-z" type="range" min="-5" max="5" step="0.1" value="-2">
+                    </label>
+                </fieldset>
+            </section>
+            <section class="popup" id="material-panel" hidden>
+                <div class="panelhead">
+                    <h2>Material</h2>
+                    <button data-close aria-label="Close settings" title="Close settings">×</button>
+                </div>
+                <label>
+                    Preset
+                    <select id="preset">
+                        <option>Custom</option>
+                        <option>Matte</option>
+                        <option>Satin</option>
+                        <option>Glossy</option>
+                        <option>Metallic</option>
+                    </select>
+                </label>
+                <label>
+                    Material tint
+                    <input type="color" id="tint" value="#ffffff">
+                </label>
+                <label>
+                    Shininess
+                    <input id="shininess" type="range" min="2" max="256" step="1" value="32">
+                </label>
+                <label>
+                    Specular strength
+                    <input id="specular" type="range" min="0" max="1" step="0.01" value="0.35">
+                </label>
+                <label>
+                    Diffuse strength
+                    <input id="diffuse" type="range" min="0" max="1" step="0.01" value="1">
+                </label>
+                <label>
+                    Base metallic
+                    <input id="metal-base" type="range" min="0" max="1" step="0.01" value="0">
+                </label>
+                <label>
+                    Base roughness
+                    <input id="rough-base" type="range" min="0" max="1" step="0.01" value="0.5">
+                </label>
+            </section>
+            <section class="popup" id="texture-panel" hidden>
+                <div class="panelhead">
+                    <h2>Texture</h2>
+                    <button data-close aria-label="Close settings" title="Close settings">×</button>
+                </div>
+                <label class="check">
+                    <input type="checkbox" id="texturing" checked>
+                    Enable textures
+                </label>
+                <label>
+                    Primary
+                    <select id="texture-select">
+                        <optgroup label="Basic materials">
+                            <option value="charcoal">Matte Charcoal</option>
+                            <option value="ceramic">White Ceramic</option>
+                            <option value="silver">Polished Silver</option>
+                            <option value="matte_white">Matte White</option>
+                        </optgroup>
+                        <optgroup label="Textured materials">
+                            <option value="default">Model default</option>
+                            <option value="bricks">Bricks</option>
+                            <option value="dark_stone">Dark Stone</option>
+                            <option value="white_marble">White Marble</option>
+                            <option value="spot">Cow texture</option>
+                            <option value="green_marble">Green Marble & Gold</option>
+                            <option value="red_marble">Red Marble</option>
+                            <option value="gems">Encrusted Gems</option>
+                            <option value="organic">Abstract Organic</option>
+                            <option value="ripples">Abstract Ripples</option>
+                            <option value="none">Untextured</option>
+                        </optgroup>
+                    </select>
+                </label>
+                <label>
+                    Secondary
+                    <select id="texture-secondary">
+                        <optgroup label="Basic materials">
+                            <option value="charcoal">Matte Charcoal</option>
+                            <option value="ceramic">White Ceramic</option>
+                            <option value="silver">Polished Silver</option>
+                            <option value="matte_white">Matte White</option>
+                        </optgroup>
+                        <optgroup label="Textured materials">
+                            <option value="default">Model default</option>
+                            <option value="bricks">Bricks</option>
+                            <option value="dark_stone">Dark Stone</option>
+                            <option value="white_marble">White Marble</option>
+                            <option value="spot">Cow texture</option>
+                            <option value="green_marble">Green Marble & Gold</option>
+                            <option value="red_marble">Red Marble</option>
+                            <option value="gems">Encrusted Gems</option>
+                            <option value="organic">Abstract Organic</option>
+                            <option value="ripples">Abstract Ripples</option>
+                            <option value="none">Untextured</option>
+                        </optgroup>
+                    </select>
+                </label>
+                <label>
+                    Blend
+                    <input id="blend" type="range" min="0" max="1" step="0.01" value="0">
+                </label>
+                <label>
+                    UV scale
+                    <input id="scale" type="range" min="0.25" max="5" step="0.05" value="1">
+                </label>
+                <label>
+                    UV rotation
+                    <input id="rotation" type="range" min="0" max="360" step="1" value="0">
+                </label>
+                <fieldset>
+                    <legend>Normal map</legend>
+                    <label class="check">
+                        <input type="checkbox" id="normal-enabled" checked>
+                        Enabled
+                    </label>
+                    <label>
+                        Strength
+                        <input id="normal-strength" type="range" min="0" max="2" step="0.01" value="1">
+                    </label>
+                </fieldset>
+                <fieldset>
+                    <legend>Roughness map</legend>
+                    <label class="check">
+                        <input type="checkbox" id="rough-enabled" checked>
+                        Enabled
+                    </label>
+                    <label>
+                        Strength
+                        <input id="rough-strength" type="range" min="0" max="1" step="0.01" value="1">
+                    </label>
+                </fieldset>
+                <fieldset>
+                    <legend>Metallic map</legend>
+                    <label class="check">
+                        <input type="checkbox" id="metal-enabled" checked>
+                        Enabled
+                    </label>
+                    <label>
+                        Strength
+                        <input id="metal-strength" type="range" min="0" max="1" step="0.01" value="1">
+                    </label>
+                </fieldset>
+                <fieldset>
+                    <legend>Specular map</legend>
+                    <label class="check">
+                        <input type="checkbox" id="spec-map-enabled" checked>
+                        Enabled
+                    </label>
+                    <label>
+                        Strength
+                        <input id="spec-map-strength" type="range" min="0" max="1" step="0.01" value="1">
+                    </label>
+                </fieldset>
+                <fieldset>
+                    <legend>Ambient occlusion</legend>
+                    <label class="check">
+                        <input type="checkbox" id="ao-enabled" checked>
+                        Enabled
+                    </label>
+                    <label>
+                        Strength
+                        <input id="ao-strength" type="range" min="0" max="1" step="0.01" value="1">
+                    </label>
+                </fieldset>
+                <fieldset>
+                    <legend>Height mapping</legend>
+                    <label class="check">
+                        <input type="checkbox" id="height-enabled">
+                        Enabled
+                    </label>
+                    <label>
+                        Method
+                        <select id="height-method">
+                            <option value="0">Standard parallax</option>
+                            <option value="1">Parallax occlusion</option>
+                        </select>
+                    </label>
+                    <label>
+                        Height scale
+                        <input id="height-scale" type="range" min="0" max="0.1" step="0.001" value="0.025">
+                    </label>
+                </fieldset>
+            </section>
+            <section class="popup" id="effects-panel" hidden>
+                <div class="panelhead">
+                    <h2>Effects</h2>
+                    <button data-close aria-label="Close settings" title="Close settings">×</button>
+                </div>
+                <label>
+                    Active effect
+                    <select id="active-effect">
+                        <option value="basic">Standard</option>
+                    </select>
+                </label>
+                <label class="check">
+                    <input type="checkbox" id="auto-texture" checked>
+                    Automatically select compatible texture
+                </label>
+                <div id="effect-controls"></div>
+            </section>
+            <canvas id="canvas">
+            </canvas>
+            <div id="status"></div>
+            <div id="error" hidden></div>
+        </main>
+        <script src="lib/gl-matrix-min.js"></script>
+        <script>
+            
+            // Convert the renderer's read-only slider outputs into editable numeric controls.
+            (function () 
+            {
+            
+                function upgrade() 
+                {
+            
+                    document.querySelectorAll('.popup input[type="range"]').forEach(range => 
+                    {
+            
+                        if (range.dataset.numericEditor) return;
+                        const output = range.nextElementSibling;
+                        if (!output || output.tagName !== 'OUTPUT') return;
+                        range.dataset.numericEditor = 'true';
+                        const number = document.createElement('input');
+                        number.type = 'number';
+                        number.min = range.min;
+                        number.max = range.max;
+                        number.step = range.step || '1';
+                        number.value = range.value;
+                        number.setAttribute('aria-label', (range.closest('label')?.firstChild?.textContent || range.id).trim() + ' value');
+                        output.replaceWith(number);
+                        range.addEventListener('input', () => 
+                        {
+            
+                            number.value = range.value;
+                        });
+                        number.addEventListener('change', () => 
+                        {
+            
+                            if (number.value !== '' && Number.isFinite(number.valueAsNumber)) 
+                            {
+            
+                                range.value = number.value;
+                                range.dispatchEvent(new Event('input', { bubbles: true }));
+                                range.dispatchEvent(new Event('change', { bubbles: true }));
+                            }
+                            number.value = range.value;
+                        });
+                        number.addEventListener('keydown', event => 
+                        {
+            
+                            event.stopPropagation();
+                            if (event.key === 'Enter') number.blur();
+                        });
+                        number.addEventListener('keyup', event => event.stopPropagation());
+                    });
+                }
+                new MutationObserver(upgrade).observe(document.querySelector('main'), { childList: true, subtree: true });
+                upgrade();
+            })();
+        </script>
+        <script type="module" src="main.js"></script>
+    </body>
+</html>
